@@ -28,8 +28,19 @@ find_package(nanopb REQUIRED)
 
 find_path(NANOPB_INCLUDE_DIR
   NAMES pb.h
+  PATH_SUFFIXES nanopb
   PATHS /usr/include/nanopb /usr/local/include/nanopb
 )
+# Link nanopb through its exported target when the installed config provides one (e.g. a
+# from-source nanopb installs nanopb::protobuf-nanopb-static); fall back to the bare
+# library name that distro packages put on the default linker path.
+if(TARGET nanopb::protobuf-nanopb)
+  set(NANOPB_LIBRARY nanopb::protobuf-nanopb)
+elseif(TARGET nanopb::protobuf-nanopb-static)
+  set(NANOPB_LIBRARY nanopb::protobuf-nanopb-static)
+else()
+  set(NANOPB_LIBRARY protobuf-nanopb)
+endif()
 
 include_directories(include src/fri_client_sdk ${NANOPB_INCLUDE_DIR})
 
@@ -69,7 +80,7 @@ file(GLOB private_headers
   src/fri_client_sdk/pb_frimessages_callbacks.h
 )
 
-target_link_libraries(fri_client_sdk PRIVATE protobuf-nanopb)
+target_link_libraries(fri_client_sdk PRIVATE ${NANOPB_LIBRARY})
 
 install(DIRECTORY include/fri_client_sdk DESTINATION include)
 install(FILES ${private_headers} DESTINATION include)
