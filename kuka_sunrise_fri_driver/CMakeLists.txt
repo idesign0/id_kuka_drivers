@@ -24,8 +24,25 @@ find_package(pluginlib REQUIRED)
 find_package(controller_manager_msgs)
 find_package(std_msgs)
 find_package(std_srvs)
+# nanopb: use its CMake config when installed (e.g. from source); otherwise fall back to the
+# distro package (pb.h on the default include path, protobuf-nanopb on the linker path).
+find_package(nanopb QUIET)
+find_path(NANOPB_INCLUDE_DIR
+  NAMES pb.h
+  PATH_SUFFIXES nanopb
+)
+if(TARGET nanopb::protobuf-nanopb)
+  set(NANOPB_LIBRARY nanopb::protobuf-nanopb)
+elseif(TARGET nanopb::protobuf-nanopb-static)
+  set(NANOPB_LIBRARY nanopb::protobuf-nanopb-static)
+else()
+  set(NANOPB_LIBRARY protobuf-nanopb)
+endif()
 
 include_directories(include src/fri_client_sdk)
+if(NANOPB_INCLUDE_DIR)
+  include_directories(${NANOPB_INCLUDE_DIR})
+endif()
 
 add_library(fri_connection SHARED
   src/connection_helpers/fri_connection.cpp
@@ -63,7 +80,7 @@ file(GLOB private_headers
   src/fri_client_sdk/pb_frimessages_callbacks.h
 )
 
-target_link_libraries(fri_client_sdk PRIVATE protobuf-nanopb)
+target_link_libraries(fri_client_sdk PRIVATE ${NANOPB_LIBRARY})
 
 install(DIRECTORY include/fri_client_sdk DESTINATION include)
 install(FILES ${private_headers} DESTINATION include)
